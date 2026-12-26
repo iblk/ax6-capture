@@ -101,7 +101,10 @@ class MqttPublisher:
         if self._cli is None:
             return
         self._cli.publish(
-            self.topic_events, json.dumps(event.to_dict(), ensure_ascii=False),
+            self.topic_events, json.dumps(
+                event.to_dict() if hasattr(event, "to_dict") else event,
+                ensure_ascii=False,
+            ),
             qos=1, retain=False,
         )
 
