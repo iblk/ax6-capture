@@ -1,0 +1,27 @@
+services:
+  ax6capture:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: ax6-capture:latest
+    container_name: ax6capture
+    restart: unless-stopped
+    network_mode: host   # MQTT broker (mosquitto) listens on host loopback
+    user: "1000:1000"   # match host workspace owner so bind mounts stay writable
+    env_file:
+      - .env
+    environment:
+      # AX6_PASSWORD must be set in .env (never committed)
+      AX6_PASSWORD: ${AX6_PASSWORD:?set AX6_PASSWORD in .env}
+    volumes:
+      - ./state:/data/state
+      - ./data:/data/data
+      - ../config.yaml:/data/config.yaml:ro
+    healthcheck:
+      # Real probe: fetch a snapshot from the router (session-cached, cheap)
+      test: ["CMD", "ax6capture", "devices", "--healthcheck"]
+      interval: 60s
+      timeout: 15s
+      start_period: 30s
+      retries: 3
+    command: ["watch", "--interval", "30"]

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ax6-capture"
+version = "0.1.0"
+description = "Huawei AX6/AX3 Pro device presence capture: SCRAM-SHA-256 login, event diffing, MQTT + Home Assistant discovery, Bark push."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "ax6-capture contributors" }]
+keywords = ["huawei", "ax6", "ax3", "router", "presence", "mqtt", "home-assistant"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Home Automation",
+]
+dependencies = [
+  "paho-mqtt>=2.0",
+  "PyYAML>=6.0",
+]
+
+[project.scripts]
+ax6capture = "ax6capture.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

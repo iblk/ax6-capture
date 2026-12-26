@@ -1,0 +1,11 @@
+# secrets / runtime — never commit
+.env
+config.yaml
+state/
+data/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.pytest_cache/

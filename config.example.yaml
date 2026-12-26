@@ -1,0 +1,34 @@
+# ax6-capture configuration example.
+# Copy to config.yaml. Passwords are NEVER stored here — set env vars instead:
+#   export AX6_PASSWORD=your-router-password
+
+router:
+  host: 192.168.3.1
+  user: admin
+  password_env: AX6_PASSWORD   # env var holding the router password
+  timeout: 10
+
+interval: 30                  # poll interval (seconds)
+cooldown_s: 600               # per-MAC per-event cooldown
+offline_strikes: 3            # consecutive inactive polls before offline event
+warmup_s: 300                 # silence window after startup / snapshot crash
+flappy_window: 3600           # flip detection window (seconds)
+flappy_max: 2                 # more flips than this in window => flappy
+raw_days: 90                  # keep raw JSONL.gz for N days
+
+mqtt:
+  enabled: true
+  host: 127.0.0.1
+  port: 1883
+  topic_prefix: lan/ax6
+  username: ""
+  password_env: ""            # e.g. MQTT_PASSWORD
+
+ha_discovery:
+  enabled: true
+  prefix: homeassistant
+
+push:
+  new_device: true
+  offline: false
+  notify_random_mac: false    # randomized MACs never get new_device push anyway
