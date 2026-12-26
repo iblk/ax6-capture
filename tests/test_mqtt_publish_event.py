@@ -71,3 +71,35 @@ def test_publish_event_accepts_object_with_to_dict(publisher):
     publisher.publish_event(ev)
     body = json.loads(publisher._cli.published[0][1])
     assert body["event"] == "online"
+
+
+def test_on_connect_tolerates_reason_code_variants():
+    """Regression: is_failure() may be method, bool attr or missing depending
+    on paho build; _on_connect must never raise 'bool' object is not callable."""
+    from ax6capture.mqtt_out import MqttPublisher
+
+    pub = MqttPublisher(host="127.0.0.1", username=None, password=None)
+
+    class _RC:
+        def __init__(self, value, has_bool_attr=False):
+            self.value = value
+            if has_bool_attr:
+                self.is_failure = value != 0  # bool attr, not callable
+
+    variants = [
+        _RC(0),                          # enum-like with .value (success)
+        _RC(0, has_bool_attr=True),      # bool attr (crashed before fix)
+        0,                               # plain int (paho v1 style)
+        "Success",                       # string code
+    ]
+    for rc in variants:
+        pub._connected.clear()
+        pub._on_connect(None, None, {}, rc, None)
+        assert pub._connected.is_set(), f"failed for {rc!r}"
+
+    pub._connected.clear()
+    pub._on_connect(None, None, {}, _RC(2), None)  # failure code
+    assert not pub._connected.is_set()
+    pub._connected.clear()
+    pub._on_connect(None, None, {}, 2, None)       # failure code, plain int
+    assert not pub._connected.is_set()

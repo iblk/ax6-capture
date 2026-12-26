@@ -75,8 +75,15 @@ class MqttPublisher:
         self._cli = cli
 
     def _on_connect(self, client, userdata, flags, reason_code, properties=None):
-        # paho v2 passes a ReasonCode enum; int() raises. Use is_failure().
-        if not getattr(reason_code, "is_failure", lambda: int(reason_code) != 0)():
+        # paho v2 passes a ReasonCode enum: int() raises, is_failure() is a
+        # method on some builds but a plain bool attribute on others.
+        # Normalize via .value (falls back to the raw code) before comparing.
+        rc = getattr(reason_code, "value", reason_code)
+        try:
+            failed = int(rc) != 0
+        except (TypeError, ValueError):
+            failed = str(reason_code) not in ("Success", "0", "0x00")
+        if not failed:
             self._connected.set()
             log.info("MQTT connected %s:%s", self._host, self._port)
 
