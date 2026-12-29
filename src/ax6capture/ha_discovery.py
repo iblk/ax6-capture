@@ -155,6 +155,70 @@ class HaDiscovery:
                       json.dumps(payload, ensure_ascii=False), retain=True)
         self._published.add(object_id)
 
+    # -- presence trackers (device under the AX6 router device) -----------
+    def _mac_hex(self, mac: str) -> str:
+        return mac.lower().replace(":", "")
+
+    def presence_topic(self, mac: str) -> str:
+        return f"lan/ax6/presence/{mac.lower()}"
+
+    def publish_tracker_discovery(self, mac: str, name: str = "") -> None:
+        """Per-device device_tracker config (retained, once per MAC).
+
+        Entities merge into the shared 'AX6 Router Devices' device via the
+        same identifiers list used by the aggregate sensors.
+        """
+        mac = mac.lower()
+        obj = f"ax6_{self._mac_hex(mac)}"
+        payload = {
+            "name": name or mac,
+            "state_topic": self.presence_topic(mac),
+            "payload_home": "HOME",
+            "payload_not_home": "NOT_HOME",
+            "source_type": "router",
+            "unique_id": f"ax6capture_tracker_{self._mac_hex(mac)}",
+            "device": {"identifiers": ["ax6-capture"]},
+        }
+        self._publish(self._config_topic("device_tracker", "ax6capture", obj),
+                      json.dumps(payload, ensure_ascii=False), retain=True)
+        self._published.add(obj)
+
+    def publish_presence_state(self, mac: str, home: bool) -> None:
+        """Retained HOME/NOT_HOME state for one MAC."""
+        self._publish(self.presence_topic(mac),
+                      "HOME" if home else "NOT_HOME", retain=True)
+
+    def sync_presence(self, snapshot, registry=None) -> int:
+        """Align retained presence topics + tracker discovery with a snapshot.
+
+        Iterates registry-known MACs (falls back to snapshot devices when no
+        registry): state = HOME if the MAC appears active in the snapshot,
+        else NOT_HOME (covers devices the router dropped from HostInfo).
+        Returns the number of MACs synced.
+        """
+        if snapshot is None:
+            return 0
+        by_mac = {}
+        for d in snapshot.devices:
+            by_mac.setdefault(d.mac.lower(), d)
+        known = set()
+        if registry is not None:
+            known = {m for m, e in registry.entries.items() if e.get("is_known")}
+        macs = known if known else set(by_mac.keys())
+        for mac in macs:
+            dev = by_mac.get(mac)
+            name = ""
+            if registry is not None:
+                entry = registry.get(mac) or {}
+                name = entry.get("custom_name") or ""
+            if dev is not None and not name:
+                name = dev.name or dev.hostname or ""
+            obj = f"ax6_{self._mac_hex(mac)}"
+            if obj not in self._published:
+                self.publish_tracker_discovery(mac, name)
+            self.publish_presence_state(mac, bool(dev is not None and dev.active))
+        return len(macs)
+
     # -- state publishing -------------------------------------------------
     def publish_snapshot_states(self, snapshot) -> None:
         online = self.online_sensor_payload(snapshot)

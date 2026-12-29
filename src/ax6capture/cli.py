@@ -76,6 +76,11 @@ def cmd_watch(args) -> int:
                     pub.publish_snapshot(c.last_snapshot)
                 except Exception as e:
                     log.warning("mqtt publish_snapshot failed: %s", e)
+            if ha is not None and getattr(cfg.ha_discovery, "presence_trackers", True):
+                try:
+                    ha.sync_presence(c.last_snapshot, c.registry)
+                except Exception as e:
+                    log.warning("ha sync_presence failed: %s", e)
         except KeyboardInterrupt:
             break
         except Exception as e:

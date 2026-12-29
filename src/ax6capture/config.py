@@ -34,6 +34,7 @@ class HaDiscoveryCfg:
     enabled: bool = True
     prefix: str = "homeassistant"
     per_device: bool = False  # per-device binary_sensor for known devices (default off)
+    presence_trackers: bool = True  # per-device device_tracker for known devices
 
 
 @dataclass
